@@ -47,6 +47,19 @@ export class ApiError extends Error {
   }
 }
 
+let syncUnauthorized = false;
+
+/** Reset auth guard after a successful login or setup completion. */
+export function resetSyncAuthGuard(): void {
+  syncUnauthorized = false;
+}
+
+function isUnauthenticatedRoute(): boolean {
+  if (typeof window === "undefined") return true;
+  const pathname = window.location.pathname;
+  return pathname.startsWith("/login") || pathname.startsWith("/setup");
+}
+
 function readOutbox(): OutboxItem[] {
   if (typeof window === "undefined") return [];
   try {
@@ -57,6 +70,7 @@ function readOutbox(): OutboxItem[] {
 }
 
 function writeOutbox(items: OutboxItem[]): void {
+  if (typeof window === "undefined") return;
   localStorage.setItem(OUTBOX_KEY, JSON.stringify(items));
   window.dispatchEvent(new CustomEvent("edupilot-outbox", { detail: items.length }));
 }
@@ -89,8 +103,11 @@ export function getDeviceId(): string {
 
 /** Register/heartbeat this device with the central server (best-effort). */
 export async function registerDevice(): Promise<void> {
+  if (typeof window === "undefined" || syncUnauthorized || isUnauthenticatedRoute()) {
+    return;
+  }
   try {
-    await fetch("/api/sync/devices", {
+    const res = await fetch("/api/sync/devices", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -99,6 +116,9 @@ export async function registerDevice(): Promise<void> {
         platform: navigator.platform || "web",
       }),
     });
+    if (res.status === 401) {
+      syncUnauthorized = true;
+    }
   } catch {
     /* offline — retried with the next sync */
   }
@@ -133,6 +153,9 @@ export async function apiFetch<T = unknown>(
     const json = (await res.json().catch(() => ({ ok: false, code: "bad_json" }))) as ApiResponse<T>;
     if (!res.ok || !json.ok) {
       throw new ApiError(json.code ?? `http_${res.status}`, res.status, json.message);
+    }
+    if (syncUnauthorized) {
+      syncUnauthorized = false;
     }
     return json.data as T;
   } catch (err) {
@@ -171,9 +194,11 @@ export interface SyncOutcome {
 
 /** Replay all pending outbox mutations through the server sync endpoint. */
 export async function syncNow(): Promise<{ synced: number; conflicts: number }> {
+  if (typeof window === "undefined" || syncUnauthorized || isUnauthenticatedRoute()) {
+    return { synced: 0, conflicts: 0 };
+  }
   const items = readOutbox().filter((i) => i.status === "pending");
   if (!items.length) return { synced: 0, conflicts: 0 };
-  const cookieHeader = document.cookie;
   const deviceId = getDeviceId();
   let synced = 0;
   let conflicts = 0;
@@ -193,6 +218,10 @@ export async function syncNow(): Promise<{ synced: number; conflicts: number }> 
           deviceId,
         }),
       });
+      if (res.status === 401) {
+        syncUnauthorized = true;
+        break;
+      }
       const json = (await res.json().catch(() => ({ ok: false }))) as {
         ok: boolean;
         data?: { status: SyncOutcome["status"]; serverVersion?: unknown; message?: string };
@@ -233,10 +262,16 @@ export interface PullResult {
 /** Incremental download of authorized changes since the last pull.
  *  Never re-transfers unchanged records; safe to call repeatedly. */
 export async function pullSince(): Promise<PullResult | null> {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || syncUnauthorized || isUnauthenticatedRoute()) {
+    return null;
+  }
   try {
     const since = localStorage.getItem(PULL_CURSOR_KEY) || "1970-01-01T00:00:00Z";
     const res = await fetch(`/api/sync/pull?since=${encodeURIComponent(since)}`, { cache: "no-store" });
+    if (res.status === 401) {
+      syncUnauthorized = true;
+      return null;
+    }
     const json = (await res.json().catch(() => null)) as
       | { ok: boolean; data?: { cursor?: string; counts?: Record<string, number> } }
       | null;
