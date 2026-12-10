@@ -5,17 +5,18 @@ import { get, run } from "@/lib/db";
 import { schoolIdOf } from "@/lib/licenses";
 
 /** Item-level homework mutations (author or admin).
- *  The handlers accept a LOOSE optional context so that (a) Next's route
- *  validator accepts them for both the item path and the collection path (they
- *  are re-exported by /api/assignments/route.ts) and (b) the offline sync
- *  replay can invoke them with a plain Request — in that case the id is
- *  parsed from the request URL instead of ctx.params. */
+ *  The handlers accept RouteCtx with params as a Promise so Next's route
+ *  validator is satisfied for both the item path and collection re-exports,
+ *  while idFrom still falls back to parsing the id from req.url for offline
+ *  sync replay when params has no id. */
 
-type LooseCtx = { params?: Promise<unknown> };
+type RouteCtx = {
+  params: Promise<{ id?: string }>;
+};
 
-async function idFrom(req: NextRequest, ctx?: LooseCtx): Promise<number> {
+async function idFrom(req: NextRequest, ctx?: RouteCtx): Promise<number> {
   if (ctx?.params) {
-    const p = (await ctx.params) as { id?: string | number };
+    const p = await ctx.params;
     const n = Number(p?.id) || 0;
     if (n) return n;
   }
@@ -35,7 +36,7 @@ interface AssignmentUpdate {
 }
 
 /** PATCH /api/assignments/:id — update (author or admin, conflict-checked). */
-export async function PATCH(req: NextRequest, ctx?: LooseCtx) {
+export async function PATCH(req: NextRequest, ctx: RouteCtx) {
   const user = await auth();
   if (!user) return fail("unauthorized", 401);
   const denied = guard(user, "homework.write");
@@ -97,7 +98,7 @@ export async function PATCH(req: NextRequest, ctx?: LooseCtx) {
 }
 
 /** DELETE /api/assignments/:id — soft archive (status = 'archived'). */
-export async function DELETE(req: NextRequest, ctx?: LooseCtx) {
+export async function DELETE(req: NextRequest, ctx: RouteCtx) {
   const user = await auth();
   if (!user) return fail("unauthorized", 401);
   const denied = guard(user, "homework.write");
