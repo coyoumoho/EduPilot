@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+/* ============================================================
+   EduPilot design system
+   Deep navy primary · teal/emerald accent · soft gray surfaces
+   ============================================================ */
+
+@theme {
+  /* Brand navy */
+  --color-navy-50: #f0f5fa;
+  --color-navy-100: #dce8f2;
+  --color-navy-200: #bcd2e5;
+  --color-navy-300: #8fb3cf;
+  --color-navy-400: #5d8bb1;
+  --color-navy-500: #3a6d9a;
+  --color-navy-600: #2b5680;
+  --color-navy-700: #234567;
+  --color-navy-800: #1b3752;
+  --color-navy-900: #12263d;
+  --color-navy-950: #0b1a2b;
+
+  /* Teal accent */
+  --color-teal-50: #effcf8;
+  --color-teal-100: #c9f3e7;
+  --color-teal-200: #93e6d0;
+  --color-teal-300: #5bd4b6;
+  --color-teal-400: #2dbd9c;
+  --color-teal-500: #14a687;
+  --color-teal-600: #0d8570;
+  --color-teal-700: #0b6a5a;
+  --color-teal-800: #0a5448;
+  --color-teal-900: #09453c;
+
+  /* Semantic */
+  --color-surface: #f6f8fb;
+  --color-line: #e5eaf1;
+
+  --font-sans: var(--font-latin-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-latin-display), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-arabic-sans), "IBM Plex Sans Arabic", "Cairo", "Tahoma", sans-serif;
+
+  --shadow-card: 0 1px 2px rgb(18 38 61 / 0.05), 0 4px 16px rgb(18 38 61 / 0.06);
+  --shadow-float: 0 8px 30px rgb(18 38 61 / 0.12);
+
+  --radius-card: 1rem;
+}
+
+html[dir="rtl"] body {
+  font-family: var(--font-arabic);
+}
+
+html[dir="rtl"] .font-display,
+html[dir="rtl"] h1,
+html[dir="rtl"] h2 {
+  font-family: var(--font-arabic);
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-navy-950);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* thin scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-navy-200) transparent;
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: var(--color-navy-200); border-radius: 8px; }
+
+/* focus ring */
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-teal-500);
+  outline-offset: 1px;
+}
+
+/* number inputs keep LTR even in RTL layouts */
+html[dir="rtl"] input[type="number"],
+html[dir="rtl"] input[type="time"],
+html[dir="rtl"] input[type="date"],
+html[dir="rtl"] input[type="tel"],
+html[dir="rtl"] input[type="email"] {
+  direction: ltr;
+  text-align: end;
+}
+
+/* skeletons */
+.skeleton {
+  background: linear-gradient(90deg, #e9edf3 25%, #f3f6fa 50%, #e9edf3 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: 0.5rem;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-pop { animation: pop 0.18s ease-out both; }
+
+@keyframes slideup {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slideup { animation: slideup 0.2s ease-out both; }
+
+/* ============================================================
+   Print styles — report cards, receipts, invoices, ID cards
+   ============================================================ */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .print-page {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+  @page { margin: 14mm; }
+}
+
+/* Recharts RTL-friendly */
+html[dir="rtl"] .recharts-wrapper {
+  direction: ltr;
+}
