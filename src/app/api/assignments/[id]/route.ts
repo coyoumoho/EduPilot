@@ -5,16 +5,12 @@ import { get, run } from "@/lib/db";
 import { schoolIdOf } from "@/lib/licenses";
 
 /** Item-level homework mutations (author or admin).
- *  The handlers accept a LOOSE optional context so that (a) Next's route
- *  validator accepts them for both the item path and the collection path (they
- *  are re-exported by /api/assignments/route.ts) and (b) the offline sync
- *  replay can invoke them with a plain Request — in that case the id is
- *  parsed from the request URL instead of ctx.params. */
+ *  Supports Next.js 16 async route params as well as extracting the numeric
+ *  id from req.url during offline sync replay. */
 
-type RouteParams = { id: string };
-type LooseCtx = { params?: Promise<RouteParams> };
+type Context = { params: Promise<{ id: string }> };
 
-async function idFrom(req: NextRequest, ctx?: LooseCtx): Promise<number> {
+async function idFrom(req: NextRequest, ctx?: Context): Promise<number> {
   if (ctx?.params) {
     const p = await ctx.params;
     const n = Number(p?.id) || 0;
@@ -36,7 +32,7 @@ interface AssignmentUpdate {
 }
 
 /** PATCH /api/assignments/:id — update (author or admin, conflict-checked). */
-export async function PATCH(req: NextRequest, ctx?: LooseCtx) {
+export async function PATCH(req: NextRequest, ctx: Context) {
   const user = await auth();
   if (!user) return fail("unauthorized", 401);
   const denied = guard(user, "homework.write");
@@ -98,7 +94,7 @@ export async function PATCH(req: NextRequest, ctx?: LooseCtx) {
 }
 
 /** DELETE /api/assignments/:id — soft archive (status = 'archived'). */
-export async function DELETE(req: NextRequest, ctx?: LooseCtx) {
+export async function DELETE(req: NextRequest, ctx: Context) {
   const user = await auth();
   if (!user) return fail("unauthorized", 401);
   const denied = guard(user, "homework.write");
