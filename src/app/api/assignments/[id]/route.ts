@@ -11,11 +11,12 @@ import { schoolIdOf } from "@/lib/licenses";
  *  replay can invoke them with a plain Request — in that case the id is
  *  parsed from the request URL instead of ctx.params. */
 
-type LooseCtx = { params?: Promise<unknown> };
+type RouteParams = { id: string };
+type LooseCtx = { params?: Promise<RouteParams> };
 
 async function idFrom(req: NextRequest, ctx?: LooseCtx): Promise<number> {
   if (ctx?.params) {
-    const p = (await ctx.params) as { id?: string | number };
+    const p = await ctx.params;
     const n = Number(p?.id) || 0;
     if (n) return n;
   }
