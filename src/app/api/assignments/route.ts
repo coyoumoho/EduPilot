@@ -4,17 +4,34 @@ import { ok, fail, guard, teacherClassIds } from "@/lib/permissions";
 import { all, get, run, tx } from "@/lib/db";
 import { currentAcademicYearId, schoolToday } from "@/lib/settings";
 import { schoolIdOf } from "@/lib/licenses";
+import { PATCH as patchById } from "./[id]/route";
 
 /** Homework & assignments.
  *  - GET is read-only and also serves parents (children's classes) — no
  *    permission guard, scoping is role-aware instead.
  *  - POST creates homework (teachers must be assigned to class+subject).
- *  - PATCH / DELETE live in [id]/route.ts and are re-exported here so the
- *    offline sync replay (which targets this module for /api/assignments/:id)
- *    finds them. */
+ *  - PATCH derives the assignment id from query (?id=) or request body and
+ *    delegates to [id]/route.ts; DELETE is re-exported from [id]/route.ts. */
 
-// replay-safe re-export of the item handlers (id is parsed from the URL)
-export { PATCH, DELETE } from "./[id]/route";
+export { DELETE } from "./[id]/route";
+
+export async function PATCH(req: NextRequest) {
+  let id: string | number | undefined =
+    req.nextUrl.searchParams.get("id") ?? undefined;
+
+  if (!id) {
+    try {
+      const data = (await req.clone().json()) as { id?: string | number };
+      id = data?.id;
+    } catch {
+      // Body is not JSON or empty
+    }
+  }
+
+  return patchById(req, {
+    params: Promise.resolve({ id: id ? String(id) : "" }),
+  });
+}
 
 function isDate(s: unknown): s is string {
   return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
