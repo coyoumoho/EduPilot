@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { resetDemo } from "@/lib/seed";
-import { getSettings } from "@/lib/settings";
 
+/**
+ * Demo reset has been ABOLISHED (Super Admin exclusive authorization).
+ * Demo mode no longer exists; this route is kept as a 410 Gone stub so
+ * old clients fail gracefully instead of receiving a 404.
+ */
 export async function POST() {
-  const user = await auth();
-  if (!user || user.role !== "super_admin") {
-    return NextResponse.json({ ok: false, code: "forbidden" }, { status: 403 });
-  }
-  resetDemo();
-  return NextResponse.json({ ok: true, data: { demo_mode: getSettings().demo_mode === "1" } });
+  return NextResponse.json(
+    { ok: false, code: "demo_abolished", message: "Demo mode has been removed." },
+    { status: 410 }
+  );
+}
+
+export async function GET() {
+  return NextResponse.json(
+    { ok: false, code: "demo_abolished", message: "Demo mode has been removed." },
+    { status: 410 }
+  );
 }

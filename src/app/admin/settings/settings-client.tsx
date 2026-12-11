@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Save, RotateCcw, ScrollText, DownloadCloud } from "lucide-react";
+import { Save, ScrollText, DownloadCloud } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { useAction } from "@/components/providers/app-provider";
 import { PageHeader, Skeleton } from "@/components/ui/stat";
 import { Card, CardHeader, CardBody } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ConfirmDialog } from "@/components/ui/modal";
 import { Field, Input, Select, FormRow } from "@/components/ui/field";
 import { apiFetch, apiGet } from "@/lib/offline";
 
@@ -64,8 +62,6 @@ export default function SettingsClient() {
   const [values, setValues] = useState<SettingsValues | null>(null);
   const [years, setYears] = useState<{ id: number; name: string }[]>([]);
   const [saving, setSaving] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     apiGet<SettingsValues>("/api/settings").then((d) => d && setValues(d));
@@ -100,20 +96,6 @@ export default function SettingsClient() {
       // apply the new default language to the current session as well
       const l = values.default_lang as "ar" | "fr" | "en";
       if (["ar", "fr", "en"].includes(l) && l !== lang) setLang(l);
-      router.refresh();
-    }
-  }
-
-  async function resetDemo() {
-    setResetting(true);
-    const done = await runAction(
-      () => apiFetch("/api/settings", { method: "POST", body: { action: "reset_demo" } }),
-      { success: t("set.demoResetDone") }
-    );
-    setResetting(false);
-    setConfirmReset(false);
-    if (done) {
-      apiGet<SettingsValues>("/api/settings").then((d) => d && setValues(d));
       router.refresh();
     }
   }
@@ -215,22 +197,6 @@ export default function SettingsClient() {
         </CardBody>
       </Card>
 
-      {/* demo mode */}
-      <Card>
-        <CardHeader
-          title={t("set.demoSection")}
-          actions={<Badge tone={values.demo_mode === "1" ? "amber" : "gray"}>{values.demo_mode === "1" ? t("common.active") : t("common.inactive")}</Badge>}
-        />
-        <CardBody className="space-y-3">
-          <p className="text-xs text-navy-600">
-            {values.demo_mode === "1" ? t("set.demoActive") : t("set.noDemo")} {t("set.demoSeedNote")}
-          </p>
-          <Button variant="danger" size="md" onClick={() => setConfirmReset(true)}>
-            <RotateCcw className="size-3.5" /> {t("set.resetDemo")}
-          </Button>
-        </CardBody>
-      </Card>
-
       {/* system tools (audit / backup live in their own pages) */}
       <Card>
         <CardHeader title={t("set.systemTools")} />
@@ -244,16 +210,6 @@ export default function SettingsClient() {
         </CardBody>
       </Card>
 
-      <ConfirmDialog
-        open={confirmReset}
-        onClose={() => setConfirmReset(false)}
-        onConfirm={resetDemo}
-        loading={resetting}
-        title={t("common.confirmTitle")}
-        message={t("set.resetDemoConfirm")}
-        confirmLabel={t("set.resetDemo")}
-        cancelLabel={t("common.cancel")}
-      />
     </div>
   );
 }

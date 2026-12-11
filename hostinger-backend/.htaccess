@@ -1,0 +1,26 @@
+# EduPilot Hostinger backend — pretty URL routing.
+#
+# Place this .htaccess in the same directory as config.php (the document
+# root of the subdomain or folder where EduPilot backend lives). It maps
+# /api/sync/push → /api/sync/push.php etc. so the desktop app's hardcoded
+# URLs work without rewriting.
+
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^api/sync/push$      api/sync/push.php     [L]
+RewriteRule ^api/sync/pull$      api/sync/pull.php     [L]
+RewriteRule ^api/entitlement/verify$ api/entitlement/verify.php [L]
+RewriteRule ^api/entitlement/check$  api/entitlement/check.php  [L]
+RewriteRule ^api/entitlement/pubkey$ api/entitlement/pubkey.php [L]
+RewriteRule ^admin/users$            admin/users.php            [L]
+RewriteRule ^admin$                  admin/index.php            [L]
+RewriteRule ^$                       admin/index.php            [L]
+
+# Security: never expose config.php or the signing keys as text.
+<FilesMatch "^(config|signing_private|signing_public)\.php$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "\.(pem|key)$">
+  Require all denied
+</FilesMatch>

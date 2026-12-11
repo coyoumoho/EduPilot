@@ -191,7 +191,7 @@ function seedDatabase() {
   fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
   if (!fs.existsSync(DB_FILE)) {
     fs.writeFileSync(DB_FILE, payloadFileBuffer(SEED_DB_REL));
-    log("Seeded SQLite database (demo snapshot).");
+    log("Seeded local database.");
   }
 }
 
@@ -246,7 +246,7 @@ function seedDatabase() {
   const up = await waitForServer(port, 60000);
   if (up) {
     log("EduPilot is running at " + url);
-    log("Demo accounts — admin / teacher / parent, password: demo1234");
+    log("Sign in with the account your administrator provisioned for you.");
     log("Keep this window open while using EduPilot. Close it (or press Ctrl+C) to stop.");
     openBrowser(url);
   } else {

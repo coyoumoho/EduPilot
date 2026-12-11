@@ -2,7 +2,6 @@ export const en = {
   // app
   "app.name": "EduPilot",
   "app.tagline": "Smart School Management",
-  "app.demoMode": "Demo mode — sample data only",
 
   // common
   "common.save": "Save",
@@ -107,8 +106,6 @@ export const en = {
   "forceChange.body": "Your account was created with a temporary password. For security, set your own password before accessing the portal — the temporary one stops working for school data until you do.",
   "forceChange.wrongCurrent": "The current password is incorrect. Use the temporary password your administrator gave you.",
   "auth.welcome": "Welcome, {name}",
-  "auth.demoAccounts": "Demo accounts",
-  "auth.demoNote": "Sample data for demonstration only. A safe reset is available in Settings.",
   "auth.setupNeeded": "This school has not been configured yet. Run the setup wizard.",
 
   // setup wizard
@@ -150,10 +147,6 @@ export const en = {
   "setup.adminPassword": "Password",
   "setup.setupDoneTitle": "Setup complete",
   "setup.setupDoneBody": "Your school is configured. You can now sign in with your administrator account.",
-  "setup.demoTitle": "Load demo mode",
-  "setup.demoBody": "Load a realistic sample dataset (students, teachers, parents, attendance, grades and payments) clearly labelled as demo data.",
-  "setup.loadDemo": "Load demo data",
-  "setup.demoLoaded": "Demo data loaded",
   "setup.goToLogin": "Go to sign in",
   "setup.fillRequired": "Complete the required fields before continuing",
   "setup.atLeast": "Add at least one item",
@@ -706,13 +699,6 @@ export const en = {
   "set.academic": "Academic calendar",
   "set.currentYear": "Current academic year",
   "set.saved": "Settings saved",
-  "set.demoSection": "Demo mode",
-  "set.demoActive": "Demo mode is active with sample data.",
-  "set.resetDemo": "Reset demo data",
-  "set.resetDemoConfirm": "Delete all demo data? Real school records are kept untouched.",
-  "set.demoResetDone": "Demo data deleted",
-  "set.noDemo": "Demo mode is off.",
-  "set.enableDemo": "Enable demo mode",
   "set.notificationsPrefs": "Notification preferences",
   "set.notifyAnnouncements": "Notify me about announcements",
   "set.notifyPayments": "Notify me about payments",
@@ -1028,6 +1014,8 @@ export const en = {
   "auth.usernameOrEmail": "Username or email",
   "auth.schoolSuspended": "This school's access is suspended by the platform. Contact the platform administrator.",
   "auth.tooManyAttempts": "Too many attempts — try again in a few minutes.",
+  "auth.internetRequired": "Internet connection required: the first sign-in on this device must be verified online.",
+  "auth.revoked": "Your access was revoked by the platform administrator.",
   "subscription.title": "Subscription",
   "subscription.status": "Subscription",
   "subscription.setupFee": "Setup fee",

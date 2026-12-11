@@ -68,8 +68,10 @@ export async function auth(): Promise<AuthUser | null> {
     "SELECT id, username, role, full_name, email, phone, teacher_id, parent_id, must_change_password, active, is_demo, school_id, status, perm_profile FROM users WHERE id = ?",
     [row.user_id]
   );
-  if (!u || !u.active) return null;
-  if (u.status === "suspended" || u.status === "inactive") return null;
+  if (!u || !u.active || u.is_demo) return null;
+  // Upgrade 0006 — `revoked` is the Super Admin kill-switch status written by
+  // the entitlement layer when the backend reports the account revoked.
+  if (u.status === "suspended" || u.status === "inactive" || u.status === "revoked") return null;
   // Subscription enforcement (upgrade 0005): a school suspended by the
   // Platform Super Admin loses its access entirely — live sessions stop
   // resolving, so every API is off-limits until the school is reactivated.

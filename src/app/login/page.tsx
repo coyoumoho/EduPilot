@@ -6,7 +6,7 @@ import { GraduationCap, Languages, LogIn, Rocket } from "lucide-react";
 import { useLang } from "@/components/providers/lang-provider";
 import { Button } from "@/components/ui/button";
 import { Input, Field } from "@/components/ui/field";
-import { apiFetch } from "@/lib/offline";
+import { apiFetch, getDeviceId, ApiError } from "@/lib/offline";
 
 interface LoginResponse {
   role: string;
@@ -23,14 +23,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<{ setup_complete: boolean; demo_mode: boolean; school_name: { ar: string; fr: string; en: string } } | null>(null);
+  const [status, setStatus] = useState<{ setup_complete: boolean; school_name: { ar: string; fr: string; en: string } } | null>(null);
 
   useEffect(() => {
+    // Upgrade 0006 — the entitlement layer redirects here with ?revoked=1
+    // after the backend reported the account revoked by the Super Admin.
+    if (new URLSearchParams(window.location.search).get("revoked") === "1") {
+      setError(t("auth.revoked"));
+    }
     fetch("/api/setup/status")
       .then((r) => r.json())
       .then((j) => j.ok && setStatus(j.data))
       .catch(() => {});
-  }, []);
+  }, [t]);
 
   const schoolName = status ? status.school_name[lang] || status.school_name.ar : t("app.name");
 
@@ -41,12 +46,28 @@ export default function LoginPage() {
     try {
       const data = await apiFetch<LoginResponse>("/api/auth/login", {
         method: "POST",
-        body: { username, password },
+        // deviceId (0006): the entitlement the backend issues is bound to this
+        // device, so its encrypted cache validates on later offline launches.
+        body: { username, password, deviceId: getDeviceId() },
         offline: false, // login must be online — no offline queue for auth
       });
       window.location.href = data.redirect; // full navigation so server layouts see the fresh session cookie
     } catch (err) {
-      setError(t("auth.invalid"));
+      // clear error states (0006): invalid credentials, internet required
+      // for the first activation on this device, access revoked by the
+      // Super Admin, suspended school, too many attempts.
+      const code = err instanceof ApiError ? err.code : "";
+      const messages: Record<string, string> = {
+        internet_required: t("auth.internetRequired"),
+        account_revoked: t("auth.revoked"),
+        account_suspended: t("auth.revoked"),
+        account_disabled: t("auth.revoked"),
+        school_suspended: t("auth.schoolSuspended"),
+        too_many_attempts: t("auth.tooManyAttempts"),
+        account_pending_activation: t("auth.invalid"),
+        demo_disabled: t("auth.invalid"),
+      };
+      setError(messages[code] ?? t("auth.invalid"));
       setLoading(false);
     }
   }
@@ -69,17 +90,6 @@ export default function LoginPage() {
           <p className="mt-3 text-navy-300 text-sm leading-relaxed">
             {t("app.tagline")} — {t("setup.welcomeBody")}
           </p>
-          <div className="mt-8 flex gap-6 text-navy-300">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="size-2 rounded-full bg-teal-400" /> {t("nav.admin")}
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="size-2 rounded-full bg-sky-400" /> {t("nav.teacher")}
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="size-2 rounded-full bg-amber-400" /> {t("nav.parent")}
-            </div>
-          </div>
         </div>
         <p className="text-navy-400 text-xs">© {new Date().getFullYear()} EduPilot</p>
       </div>
@@ -133,33 +143,6 @@ export default function LoginPage() {
               <LogIn className="size-4" /> {t("auth.login")}
             </Button>
           </form>
-
-          {status?.demo_mode && (
-            <div className="mt-8 rounded-xl border border-teal-200 bg-teal-50 p-4">
-              <p className="text-xs font-semibold text-teal-800">{t("app.demoMode")}</p>
-              <p className="text-[11px] text-teal-700 mt-1 leading-relaxed">{t("auth.demoNote")}</p>
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {[
-                  { u: "admin", label: t("users.roleSuperAdmin") },
-                  { u: "teacher", label: t("users.roleTeacher") },
-                  { u: "parent", label: t("users.roleParent") },
-                ].map((d) => (
-                  <button
-                    key={d.u}
-                    type="button"
-                    onClick={() => {
-                      setUsername(d.u);
-                      setPassword("demo1234");
-                    }}
-                    className="rounded-lg bg-white border border-teal-200 px-2 py-2 text-[11px] font-medium text-teal-800 hover:bg-teal-100 transition-colors"
-                  >
-                    {d.label}
-                    <span className="block text-[10px] text-teal-600 font-mono mt-0.5">{d.u} · demo1234</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

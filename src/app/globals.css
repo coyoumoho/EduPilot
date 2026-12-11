@@ -45,52 +45,45 @@
   --radius-card: 1rem;
 }
 
-@layer base {
-  html[dir="rtl"] body {
-    font-family: var(--font-arabic);
-  }
+html[dir="rtl"] body {
+  font-family: var(--font-arabic);
+}
 
-  html[dir="rtl"] .font-display,
-  html[dir="rtl"] h1,
-  html[dir="rtl"] h2 {
-    font-family: var(--font-arabic);
-  }
+html[dir="rtl"] .font-display,
+html[dir="rtl"] h1,
+html[dir="rtl"] h2 {
+  font-family: var(--font-arabic);
+}
 
-  body {
-    background: var(--color-surface);
-    color: var(--color-navy-950);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-  }
+body {
+  background: var(--color-surface);
+  color: var(--color-navy-950);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
 
-  /* thin scrollbars */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-navy-200) transparent;
-  }
-  *::-webkit-scrollbar { width: 8px; height: 8px; }
-  *::-webkit-scrollbar-thumb { background: var(--color-navy-200); border-radius: 8px; }
+/* thin scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-navy-200) transparent;
+}
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: var(--color-navy-200); border-radius: 8px; }
 
-  /* focus ring */
-  :where(button, a, input, select, textarea):focus-visible {
-    outline: 2px solid var(--color-teal-500);
-    outline-offset: 1px;
-  }
+/* focus ring */
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-teal-500);
+  outline-offset: 1px;
+}
 
-  /* number inputs keep LTR even in RTL layouts */
-  html[dir="rtl"] input[type="number"],
-  html[dir="rtl"] input[type="time"],
-  html[dir="rtl"] input[type="date"],
-  html[dir="rtl"] input[type="tel"],
-  html[dir="rtl"] input[type="email"] {
-    direction: ltr;
-    text-align: end;
-  }
-
-  /* Recharts RTL-friendly */
-  html[dir="rtl"] .recharts-wrapper {
-    direction: ltr;
-  }
+/* number inputs keep LTR even in RTL layouts */
+html[dir="rtl"] input[type="number"],
+html[dir="rtl"] input[type="time"],
+html[dir="rtl"] input[type="date"],
+html[dir="rtl"] input[type="tel"],
+html[dir="rtl"] input[type="email"] {
+  direction: ltr;
+  text-align: end;
 }
 
 /* skeletons */
@@ -131,4 +124,9 @@
     max-width: 100% !important;
   }
   @page { margin: 14mm; }
+}
+
+/* Recharts RTL-friendly */
+html[dir="rtl"] .recharts-wrapper {
+  direction: ltr;
 }

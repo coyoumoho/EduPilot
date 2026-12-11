@@ -33,8 +33,6 @@ export default function SetupPage() {
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [demoLoading, setDemoLoading] = useState(false);
-  const [demoLoaded, setDemoLoaded] = useState(false);
 
   const currentYear = new Date().getFullYear();
   const [school, setSchool] = useState({ name_ar: "", name_fr: "", name_en: "", address: "", phone: "", email: "" });
@@ -65,7 +63,7 @@ export default function SetupPage() {
     }
   }, [stepName, school, year, levels, classes, subjects, admin]);
 
-  async function finish(loadDemo: boolean) {
+  async function finish() {
     setLoading(true);
     setError("");
     try {
@@ -73,17 +71,11 @@ export default function SetupPage() {
         method: "POST",
         body: { school, defaults, academic_year: year, terms, grade_levels: levels, classes, subjects, admin },
       });
-      if (loadDemo) {
-        setDemoLoading(true);
-        await apiFetch("/api/setup/seed-demo", { method: "POST", body: {} });
-        setDemoLoaded(true);
-      }
       setStep(total - 1); // done
     } catch (e) {
       setError(String((e as Error).message || e));
     } finally {
       setLoading(false);
-      setDemoLoading(false);
     }
   }
 
@@ -302,32 +294,6 @@ export default function SetupPage() {
                   <h3 className="text-sm font-semibold text-navy-900">{t("setup.setupDoneTitle")}</h3>
                   <p className="text-sm text-navy-500 mt-1">{t("setup.setupDoneBody")}</p>
                 </div>
-                {!demoLoaded && (
-                  <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">
-                    <p className="text-xs font-semibold text-teal-800">{t("setup.demoTitle")}</p>
-                    <p className="text-[11px] text-teal-700 mt-1 leading-relaxed">{t("setup.demoBody")}</p>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="mt-3"
-                      loading={demoLoading}
-                      onClick={async () => {
-                        setDemoLoading(true);
-                        try {
-                          await apiFetch("/api/setup/seed-demo", { method: "POST", body: {} });
-                          setDemoLoaded(true);
-                        } finally {
-                          setDemoLoading(false);
-                        }
-                      }}
-                    >
-                      {t("setup.loadDemo")}
-                    </Button>
-                  </div>
-                )}
-                {demoLoaded && (
-                  <p className="text-xs text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">{t("setup.demoLoaded")}</p>
-                )}
                 <Button onClick={() => router.push("/login")}>{t("setup.goToLogin")}</Button>
               </div>
             )}
@@ -341,7 +307,7 @@ export default function SetupPage() {
             </Button>
             <div className="flex items-center gap-2">
               {stepName === "admin" && (
-                <Button variant="outline" loading={loading} disabled={!canContinue} onClick={() => finish(false)}>
+                <Button variant="outline" loading={loading} disabled={!canContinue} onClick={() => finish()}>
                   {t("setup.setupDoneTitle")}
                 </Button>
               )}

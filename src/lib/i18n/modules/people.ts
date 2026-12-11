@@ -38,7 +38,6 @@ export const people: { ar: Record<string, string>; fr: Record<string, string>; e
     // settings — additions
     "set.langNote": "اللغة الافتراضية تُطبَّق على الجلسات الجديدة؛ استخدم مبدّل اللغة في الشريط العلوي لتغيير واجهتك الحالية.",
     "set.invalidValue": "الرجاء إدخال قيم صحيحة.",
-    "set.demoSeedNote": "يمكن تحميل البيانات التجريبية مرة أخرى من صفحة الإعداد.",
     "set.systemTools": "أدوات النظام",
 
     // audit — additions
@@ -87,7 +86,6 @@ export const people: { ar: Record<string, string>; fr: Record<string, string>; e
     // settings — ajouts
     "set.langNote": "La langue par défaut s’applique aux nouvelles sessions ; utilisez le sélecteur de la barre supérieure pour changer votre interface actuelle.",
     "set.invalidValue": "Veuillez saisir des valeurs valides.",
-    "set.demoSeedNote": "Les données de démonstration peuvent être rechargées depuis la page d’installation.",
     "set.systemTools": "Outils système",
 
     // audit — ajouts
@@ -136,7 +134,6 @@ export const people: { ar: Record<string, string>; fr: Record<string, string>; e
     // settings — additions
     "set.langNote": "The default language applies to new sessions; use the language switcher in the top bar to change your current interface.",
     "set.invalidValue": "Please enter valid values.",
-    "set.demoSeedNote": "Demo data can be loaded again from the setup page.",
     "set.systemTools": "System tools",
 
     // audit — additions

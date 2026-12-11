@@ -107,8 +107,8 @@ export function PortalShell({
 }: {
   children: ReactNode;
   nav: NavItem[];
-  user: { full_name: string; role: string; is_demo: boolean };
-  school: { name: string; logo: string; demo_mode: boolean };
+  user: { full_name: string; role: string };
+  school: { name: string; logo: string };
   portalKey: "admin" | "teacher" | "parent" | "owner";
 }) {
   const { t, lang, setLang } = useLang();
@@ -368,10 +368,6 @@ export function PortalShell({
           <div className="bg-amber-50 border-b border-amber-200 text-amber-800 text-xs px-4 sm:px-6 py-2 flex items-center gap-2">
             <WifiOff className="size-3.5 shrink-0" /> {t("sync.offlineBanner")}
           </div>
-        )}
-        {/* Demo banner */}
-        {school.demo_mode && (
-          <div className="bg-teal-600 text-white text-xs px-4 sm:px-6 py-1.5 font-medium">{t("app.demoMode")}</div>
         )}
         {/* Conflict banner */}
         {conflicts.length > 0 && (

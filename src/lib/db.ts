@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import bcrypt from "bcryptjs";
 import fs from "fs";
 import path from "path";
 
@@ -16,7 +17,8 @@ import path from "path";
 // - ZCode Sites / container runtimes set DATA_DIR (writable, e.g. /data) —
 //   the SQLite files live there so they never touch the read-only app dir.
 // - Local dev leaves DATA_DIR unset — files stay in <project>/data as before.
-const DATA_DIR = process.env.DATA_DIR
+// Entitlement layer (0006) needs the same resolution for its key/cache files.
+export const DATA_DIR = process.env.DATA_DIR
   ? path.join(process.env.DATA_DIR, "edupilot")
   : path.join(process.cwd(), "data");
 const DB_PATH = path.join(DATA_DIR, "edupilot.db");
@@ -63,6 +65,44 @@ export function migrate(): void {
 }
 
 migrate();
+bootstrapSuperAdmin();
+
+/**
+ * STARTUP SAFETY NET — ensures the platform Super Admin exists on every
+ * launch. If for any reason no super_admin row is present (fresh DB, manual
+ * deletion, corrupted seed), this function creates one with the deployment
+ * bootstrap credentials:
+ *
+ *   Email:     touilebabdelmounim74@gmail.com
+ *   Password:  12345
+ *
+ * must_change_password is 0 so the Super Admin can access the portal
+ * immediately upon login (no forced /change-password redirect). The Super
+ * Admin is expected to change the password voluntarily from the settings
+ * panel after first login.
+ *
+ * This runs AFTER migrations, so migration 0009 has already had a chance
+ * to set the credentials. This function is the runtime guarantee that a
+ * super_admin ALWAYS exists, even if someone tampered with the DB.
+ */
+function bootstrapSuperAdmin(): void {
+  const row = db.prepare("SELECT COUNT(*) as n FROM users WHERE role = 'super_admin'").get() as { n: number };
+  if (row.n > 0) return; // a super_admin already exists — nothing to do
+
+  const passwordHash = bcrypt.hashSync("12345", 10);
+  db.prepare(
+    `INSERT INTO users (username, password_hash, role, full_name, email, phone, active, must_change_password, school_id, status, is_demo)
+     VALUES (?,?,?,?,?,?,1,0,1,'active',0)`
+  ).run(
+    "touilebabdelmounim74",
+    passwordHash,
+    "super_admin",
+    "Platform Super Admin",
+    "Touilebabdelmounim74@gmail.com",
+    null
+  );
+  console.log("[edupilot] bootstrapped platform Super Admin (touilebabdelmounim74@gmail.com / 12345)");
+}
 
 /** Small typed helpers used across API routes. */
 export function all<T = Record<string, unknown>>(sql: string, params: Record<string, unknown> | unknown[] = []): T[] {

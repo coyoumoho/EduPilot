@@ -29,8 +29,8 @@ export default async function TeacherLayout({ children }: { children: React.Reac
     <PortalShell
       nav={nav}
       portalKey="teacher"
-      user={{ full_name: user.full_name, role: user.role, is_demo: !!user.is_demo }}
-      school={{ name: s.school_name_ar, logo: s.logo, demo_mode: s.demo_mode === "1" }}
+      user={{ full_name: user.full_name, role: user.role }}
+      school={{ name: s.school_name_ar, logo: s.logo }}
     >
       {children}
     </PortalShell>

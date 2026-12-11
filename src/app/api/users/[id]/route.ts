@@ -3,12 +3,13 @@ import { auth, auditLog, hashPassword } from "@/lib/auth";
 import { ok, fail, guard, canManageAdmins, PERM_PROFILES } from "@/lib/permissions";
 import { get, run } from "@/lib/db";
 import { createInvitation, invitationCode, activationUrl, publicOrigin } from "@/lib/accounts";
+import { clearEntitlement } from "@/lib/entitlement";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 interface UserPatch {
   active?: boolean;
-  status?: "active" | "suspended" | "inactive";
+  status?: "active" | "suspended" | "inactive" | "revoked";
   full_name?: string;
   email?: string;
   phone?: string;
@@ -19,14 +20,16 @@ interface UserPatch {
   clientUuid?: string;
 }
 
-const STATUSES = new Set(["active", "suspended", "inactive"]);
+const STATUSES = new Set(["active", "suspended", "inactive", "revoked"]);
 
 /**
  * PATCH /api/users/[id] — account lifecycle + credential management.
  * Perm users.manage. Actions:
  *   reset_password  — set a new temporary password (forced change at next login)
  *   setup_link | invitation_code | qr_card — issue a fresh activation token
- * Statuses: active | suspended | inactive (suspended ≠ deactivated; both block login).
+ * Statuses: active | suspended | inactive | revoked (0006: `revoked` is the
+ * Super Admin kill-switch — it also deletes the user's live sessions and
+ * cached entitlements so every device of that account locks immediately).
  */
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   const user = await auth();
@@ -131,6 +134,16 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 
   sets.push("updated_at = datetime('now')");
   run(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`, [...values, id]);
+
+  // Upgrade 0006 — the revocation kill-switch: status revoked (or any status
+  // that blocks the account) tears down the live sessions and the encrypted
+  // entitlement caches, so devices still online lock out immediately; a
+  // device that comes back online is cut off by the next recheck probe.
+  if (body.status === "revoked" || (typeof body.active === "boolean" && !body.active)) {
+    run("DELETE FROM sessions WHERE user_id = ?", [id]);
+    clearEntitlement(id);
+  }
+
   auditLog(user.id, "update", "user", id, { fields: sets.map((s) => s.split("=")[0].trim()) });
   return ok({ id });
 }

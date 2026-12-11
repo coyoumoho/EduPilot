@@ -1,0 +1,187 @@
+===============================================================================
+ EduPilot — Standalone .exe Run Instructions (no dependency errors)
+===============================================================================
+
+This file answers exactly one question: "I have EduPilot.exe — how do I run
+it without anything else installed?" Read top to bottom.
+
+-------------------------------------------------------------------------------
+PREREQUISITES ON THE END-USER MACHINE (the laptop that will run EduPilot.exe)
+-------------------------------------------------------------------------------
+
+  * Windows 10 or later (64-bit). No, you do NOT need Node.js, npm, Python,
+    or any other runtime installed — everything is bundled inside the .exe.
+
+  * Microsoft Edge, Chrome, or Firefox (any modern browser). The .exe opens
+    the user's default browser automatically.
+
+  * Internet connection ON FIRST LAUNCH for every new user. The first login
+    MUST be verified against the central Hostinger backend. After the
+    verification succeeds, the desktop can run offline indefinitely.
+
+  * Three small text files placed by the IT administrator in:
+        %LOCALAPPDATA%\EduPilot\data\
+    containing:
+        hostinger-url.txt        ← one line: https://api.your-domain.tld
+        hostinger-token.txt      ← one line: the sync_token from config.php
+        hostinger-school-id.txt  ← one line: 1  (the school id)
+
+    (The Super Admin can also push these from inside the app via
+    POST /api/sync/hostinger/configure, so end users never have to touch
+    files manually.)
+
+  * A user account provisioned by the Super Admin on Hostinger. There is
+    NO signup, NO demo, NO sample credentials. The Super Admin must create
+    the user first at https://api.your-domain.tld/ — only then can the
+    user log in on the desktop.
+
+-------------------------------------------------------------------------------
+STEP-BY-STEP: RUNNING EDUPILOT.EXE
+-------------------------------------------------------------------------------
+
+  1. Copy EduPilot.exe to any folder on the user's laptop, e.g. Desktop.
+
+  2. Double-click EduPilot.exe.
+        - A black console window opens.
+        - You'll see:  [EduPilot] Preparing application files (first launch...)
+        - Then:        [EduPilot] Extracted 2946 files.
+        - Then:        [EduPilot] Starting EduPilot on http://127.0.0.1:3000
+        - The default browser opens automatically at that URL.
+        - First launch takes ~30 seconds (file extraction). Subsequent
+          launches skip extraction and start in ~3 seconds.
+
+  3. The login page appears. NO demo cards, NO sample credentials.
+     Type the username and password the Super Admin gave you.
+
+  4. The desktop pings https://api.your-domain.tld/api/entitlement/verify
+     in the background. If the credentials match a Super-Admin-provisioned
+     account, you're in. If the network is down, the login page shows
+     "Internet connection required for first activation on this device."
+
+  5. If the Super Admin created your account with "must change password"
+     enabled, you're redirected to /change-password. Pick a new password
+     and continue.
+
+  6. You land on your portal:
+        - super_admin → /owner/dashboard
+        - admin       → /admin/dashboard
+        - teacher     → /teacher/dashboard
+        - parent      → /parent/dashboard
+
+  7. Use EduPilot normally. The console window MUST stay open while you
+     work. Closing it (or pressing Ctrl+C) stops the local server. To
+     resume, double-click EduPilot.exe again — it picks up where you
+     left off (your data is in %LOCALAPPDATA%\EduPilot\data\).
+
+  8. To use EduPilot offline: just keep working. Mutations are queued
+     locally and pushed to Hostinger automatically when connectivity
+     returns. Every 5 minutes the desktop pulls remote changes from
+     other devices on your network.
+
+  9. To stop: close the console window, or press Ctrl+C.
+
+-------------------------------------------------------------------------------
+IF THE BROWSER DOES NOT OPEN AUTOMATICALLY
+-------------------------------------------------------------------------------
+
+  Open your browser manually and go to:  http://127.0.0.1:3000
+  (or whichever port the console window shows — ports 3000-3005 are tried
+  in order; if all are busy, a random port is picked.)
+
+-------------------------------------------------------------------------------
+IF YOU SEE "internet_required" ON LOGIN
+-------------------------------------------------------------------------------
+
+  The desktop is in strict mode (Hostinger is configured) and could not
+  reach the central backend for the first-login verification. Causes:
+     1. The user's laptop has no internet. Connect and retry.
+     2. hostinger-url.txt is missing or wrong. Verify the file at
+        %LOCALAPPDATA%\EduPilot\data\hostinger-url.txt contains exactly
+        one line: https://api.your-domain.tld  (no trailing slash).
+     3. The Hostinger backend is down. Check https://api.your-domain.tld/
+        in a browser — you should see the Super Admin HTML console.
+
+  Note: this ONLY happens on the FIRST login of a device. Once the
+  entitlement is cached (encrypted, machine-bound), offline login works.
+
+-------------------------------------------------------------------------------
+IF YOU SEE "account_revoked" ON LOGIN
+-------------------------------------------------------------------------------
+
+  The Super Admin revoked your account on Hostinger. The desktop has
+  already killed your local session. Contact the Super Admin to be
+  reactivated — there is no local workaround.
+
+-------------------------------------------------------------------------------
+IF EDUPILOT.EXE FAILS TO START
+-------------------------------------------------------------------------------
+
+  Most common cause: an antivirus quarantined the .exe (false positive on
+  the postject-injected blob). Whitelist EduPilot.exe in your antivirus
+  and try again. The .exe is a self-contained Node.js SEA — it does NOT
+  touch the registry, does NOT install services, does NOT modify system
+  files. All its data lives under %LOCALAPPDATA%\EduPilot\.
+
+  If a previous instance crashed and left a stale lock, delete:
+        %LOCALAPPDATA%\EduPilot\edupilot.lock
+  and try again.
+
+  If the .exe was corrupted in transit (e.g. partial download), re-copy
+  it. The file is ~119 MB; verify the size matches.
+
+-------------------------------------------------------------------------------
+SUPER ADMIN FIRST LOGIN (one-time bootstrap)
+-------------------------------------------------------------------------------
+
+  The .exe ships with one pre-seeded account that is auto-created on the
+  very first run (and re-created automatically if it is ever missing):
+        username: touilebabdelmounim74
+        email:    touilebabdelmounim74@gmail.com
+        password: 12345
+
+  You can log in with EITHER the username OR the email address — both
+  resolve to the same account. The password is NOT forced to change on
+  first login, so the Super Admin lands directly on /owner/dashboard
+  (the platform owner console) with immediate access.
+
+  AFTER logging in, the Super Admin should change the default credentials
+  from the settings panel (Profile → Change Password) at their earliest
+  convenience.
+
+  IMPORTANT: the bootstrap account is the entry point. Use it to:
+     1. Configure Hostinger sync (POST /api/sync/hostinger/configure).
+     2. Provision the school's real admin account on Hostinger.
+     3. Hand the school admin their credentials.
+     4. Change the bootstrap password from the settings panel.
+
+  The bootstrap account is exempt from the Hostinger revocation check
+  — it must stay reachable to reactivate a school admin who was revoked
+  by mistake.
+
+  SAFETY NET: if for any reason the super_admin account is missing from
+  the local database (manual deletion, corruption, fresh DB), the app
+  re-creates it automatically on the next startup with the credentials
+  above. This guarantees the Super Admin can ALWAYS log in.
+
+-------------------------------------------------------------------------------
+HOW TO TELL IF SYNC IS WORKING
+-------------------------------------------------------------------------------
+
+  Log in as any user, then in the browser console (F12) run:
+        fetch('/api/sync/hostinger/status').then(r=>r.json()).then(console.log)
+
+  You should see:
+        { ok:true, data:{ configured:true, url:"https://...",
+                          schoolId:1, pendingPush:0,
+                          lastPullCursor:"2026-12-11T..." } }
+
+  `configured:false` → hostinger-url.txt is missing.
+  `pendingPush:N` (N > 0) → N mutations queued; the next tick will push them.
+  `lastPullCursor:"1970-01-01T00:00:00Z"` → no successful pull yet; wait
+     5 minutes or trigger one with:  fetch('/api/sync/hostinger/tick',
+                                           {method:'POST'})
+
+===============================================================================
+ End of run instructions. For full architecture + deployment details, see
+ DEPLOYMENT.md. For developer conventions, see ARCHITECTURE.md.
+===============================================================================

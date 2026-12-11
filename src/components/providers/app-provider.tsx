@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { getOutbox, dropOutboxItem, OutboxQueuedError, resolveConflict, syncNow, pullSince, registerDevice, type OutboxItem, type ApiError } from "@/lib/offline";
+import { getOutbox, dropOutboxItem, OutboxQueuedError, resolveConflict, syncNow, pullSince, registerDevice, getDeviceId, type OutboxItem, type ApiError } from "@/lib/offline";
 import { useLang } from "./lang-provider";
 
 export interface ToastMessage {
@@ -60,6 +60,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Upgrade 0006 — background revocation probe: whenever the browser is
+  // online (launch, regaining connectivity, periodic cycle) the server
+  // re-checks the signed-in user's entitlement against the backend. If the
+  // Super Admin revoked the account, the server kills the session and we
+  // land on the login page with a clear revoked message. Best effort: a
+  // network failure simply means "still offline, retry next cycle".
+  const entitlementRecheck = useCallback(async () => {
+    try {
+      const res = await fetch("/api/entitlement/recheck", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: getDeviceId() }),
+      });
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; code?: string } | null;
+      if (json && json.ok === false && (json.code === "account_revoked" || json.code === "entitlement_revoked")) {
+        window.location.href = "/login?revoked=1";
+      }
+    } catch {
+      /* offline — retried on the next cycle */
+    }
+  }, []);
+
+  // Upgrade 0008 — Hostinger central sync tick. Pings the local server,
+  // which performs one push+pull cycle against the Hostinger MySQL backend
+  // (no-op when Hostinger is not configured). Fired on launch, on regain
+  // of connectivity, after every outbox replay, and every 5 minutes while
+  // online. Best-effort: failures are silently retried on the next cycle.
+  const hostingerTick = useCallback(async () => {
+    try {
+      await fetch("/api/sync/hostinger/tick", { method: "POST" });
+    } catch {
+      /* offline — retried on the next cycle */
+    }
+  }, []);
+
   const doSync = useCallback(async () => {
     if (syncing) return;
     setSyncing(true);
@@ -71,12 +106,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // 3) incremental download of authorized changes
       const pull = await pullSince();
       if (pull) setLastPull({ at: Date.now(), counts: pull.counts, total: pull.total });
+      // 4) Upgrade 0008 — push local mutations to Hostinger MySQL + pull
+      //    remote changes from other devices. No-op when Hostinger is not
+      //    configured (standalone mode); best-effort when offline.
+      await hostingerTick();
       setLastSync(Date.now());
     } finally {
       setSyncing(false);
       refreshOutbox();
     }
-  }, [syncing, refreshOutbox]);
+  }, [syncing, refreshOutbox, hostingerTick]);
 
   const resolve = useCallback(
     async (uuid: string, mode: "keepServer" | "keepMine") => {
@@ -100,10 +139,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // replay when the device is already known to be offline: a doomed replay
     // would only mark the queued items as failed for no reason.
     void registerDevice();
+    void entitlementRecheck(); // launch-time revocation probe (0006)
+    void hostingerTick(); // launch-time Hostinger sync tick (0008)
     if (navigator.onLine) void doSync();
     const onOutbox = () => refreshOutbox();
     const onOnline = () => {
       setOnline(true);
+      void entitlementRecheck(); // regained connectivity → probe again
+      void hostingerTick(); // regained connectivity → central sync (0008)
       void doSync();
     };
     const onOffline = () => setOnline(false);
@@ -117,7 +160,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (navigator.onLine && getOutbox().some((i) => i.status === "pending")) void doSync();
     }, 30000);
     const pullTimer = window.setInterval(() => {
-      if (navigator.onLine) void doSync();
+      if (navigator.onLine) {
+        void doSync();
+        void entitlementRecheck(); // periodic revocation probe alongside sync
+      }
     }, 300000);
     return () => {
       window.removeEventListener("edupilot-outbox", onOutbox);
@@ -126,7 +172,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       window.clearInterval(pullTimer);
     };
-  }, [refreshOutbox, doSync]);
+  }, [refreshOutbox, doSync, entitlementRecheck, hostingerTick]);
 
   const failed = items.filter((i) => i.status === "pending" && i.attempts > 0).length;
 
