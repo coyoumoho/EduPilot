@@ -4,32 +4,40 @@ import { ok, fail, guard, teacherClassIds } from "@/lib/permissions";
 import { all, get, run, tx } from "@/lib/db";
 import { currentAcademicYearId, schoolToday } from "@/lib/settings";
 import { schoolIdOf } from "@/lib/licenses";
-import { PATCH as patchById } from "./[id]/route";
+import { DELETE as deleteById, PATCH as patchById } from "./[id]/route";
 
 /** Homework & assignments.
  *  - GET is read-only and also serves parents (children's classes) — no
  *    permission guard, scoping is role-aware instead.
  *  - POST creates homework (teachers must be assigned to class+subject).
- *  - PATCH derives the assignment id from query (?id=) or request body and
- *    delegates to [id]/route.ts; DELETE is re-exported from [id]/route.ts. */
+ *  - PATCH and DELETE derive the assignment id from query (?id=) or request
+ *    body and delegate to [id]/route.ts. */
 
-export { DELETE } from "./[id]/route";
+async function resolveId(req: NextRequest): Promise<string> {
+  const fromQuery = req.nextUrl.searchParams.get("id");
+  if (fromQuery) return String(fromQuery);
 
-export async function PATCH(req: NextRequest) {
-  let id: string | number | undefined =
-    req.nextUrl.searchParams.get("id") ?? undefined;
-
-  if (!id) {
-    try {
-      const data = (await req.clone().json()) as { id?: string | number };
-      id = data?.id;
-    } catch {
-      // Body is not JSON or empty
-    }
+  try {
+    const data = (await req.clone().json()) as { id?: string | number };
+    if (data?.id !== undefined && data?.id !== null) return String(data.id);
+  } catch {
+    // Body is not JSON or empty
   }
 
+  return "";
+}
+
+export async function PATCH(req: NextRequest) {
+  const id = await resolveId(req);
   return patchById(req, {
-    params: Promise.resolve({ id: id ? String(id) : "" }),
+    params: Promise.resolve({ id }),
+  });
+}
+
+export async function DELETE(req: NextRequest) {
+  const id = await resolveId(req);
+  return deleteById(req, {
+    params: Promise.resolve({ id }),
   });
 }
 
