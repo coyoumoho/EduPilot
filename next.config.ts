@@ -1,17 +1,13 @@
 import type { NextConfig } from "next";
+import path from "path";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   // Self-contained production server output (server.js + traced node_modules)
   // for container deployment. Does not affect `next dev` or `next start`.
   output: "standalone",
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
+  outputFileTracingRoot: path.join(__dirname),
+  experimental: {
+    webpackBuildWorker: false,
   },
 };
 
