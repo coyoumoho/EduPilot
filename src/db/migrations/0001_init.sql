@@ -2,13 +2,13 @@
 -- Normalized, indexed, transactional SQLite schema for a school management system.
 
 -- ---------------------------------------------------------------- settings
-CREATE TABLE settings (
+CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
 
 -- ---------------------------------------------------------------- users / auth
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
   password_hash TEXT NOT NULL,
@@ -26,7 +26,7 @@ CREATE TABLE users (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE sessions (
+CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at TEXT NOT NULL,
@@ -34,13 +34,13 @@ CREATE TABLE sessions (
 );
 CREATE INDEX ix_sessions_user ON sessions(user_id);
 
-CREATE TABLE counters (
+CREATE TABLE IF NOT EXISTS counters (
   name TEXT PRIMARY KEY,
   next INTEGER NOT NULL DEFAULT 1
 );
 
 -- ---------------------------------------------------------------- academic structure
-CREATE TABLE academic_years (
+CREATE TABLE IF NOT EXISTS academic_years (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
   start_date TEXT NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE academic_years (
   is_demo INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE terms (
+CREATE TABLE IF NOT EXISTS terms (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   academic_year_id INTEGER NOT NULL REFERENCES academic_years(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
@@ -58,14 +58,14 @@ CREATE TABLE terms (
   UNIQUE(academic_year_id, name)
 );
 
-CREATE TABLE grade_levels (
+CREATE TABLE IF NOT EXISTS grade_levels (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL UNIQUE,
   level_order INTEGER NOT NULL,
   is_demo INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE subjects (
+CREATE TABLE IF NOT EXISTS subjects (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL UNIQUE,
   name_en TEXT NOT NULL,
@@ -76,7 +76,7 @@ CREATE TABLE subjects (
 );
 
 -- ---------------------------------------------------------------- staff
-CREATE TABLE teachers (
+CREATE TABLE IF NOT EXISTS teachers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   employee_no TEXT NOT NULL UNIQUE,
   first_name TEXT NOT NULL,
@@ -95,7 +95,7 @@ CREATE TABLE teachers (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE classes (
+CREATE TABLE IF NOT EXISTS classes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   grade_level_id INTEGER NOT NULL REFERENCES grade_levels(id),
@@ -111,7 +111,7 @@ CREATE TABLE classes (
 );
 CREATE INDEX ix_classes_year_level ON classes(academic_year_id, grade_level_id);
 
-CREATE TABLE teacher_assignments (
+CREATE TABLE IF NOT EXISTS teacher_assignments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   teacher_id INTEGER NOT NULL REFERENCES teachers(id),
   class_id INTEGER NOT NULL REFERENCES classes(id),
@@ -123,7 +123,7 @@ CREATE TABLE teacher_assignments (
 CREATE INDEX ix_ta_teacher ON teacher_assignments(teacher_id, academic_year_id);
 CREATE INDEX ix_ta_class ON teacher_assignments(class_id, academic_year_id);
 
-CREATE TABLE timetable_sessions (
+CREATE TABLE IF NOT EXISTS timetable_sessions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   academic_year_id INTEGER NOT NULL REFERENCES academic_years(id),
   term_id INTEGER REFERENCES terms(id),
@@ -140,7 +140,7 @@ CREATE INDEX ix_timetable_class ON timetable_sessions(class_id, day_of_week, sta
 CREATE INDEX ix_timetable_teacher ON timetable_sessions(teacher_id, day_of_week, start_time);
 
 -- ---------------------------------------------------------------- families
-CREATE TABLE parents (
+CREATE TABLE IF NOT EXISTS parents (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL UNIQUE,
   first_name TEXT NOT NULL,
@@ -159,7 +159,7 @@ CREATE TABLE parents (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE students (
+CREATE TABLE IF NOT EXISTS students (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   student_no TEXT NOT NULL UNIQUE,
   first_name TEXT NOT NULL,
@@ -185,7 +185,7 @@ CREATE INDEX ix_students_class ON students(class_id, status);
 CREATE INDEX ix_students_level ON students(grade_level_id);
 CREATE INDEX ix_students_name ON students(last_name, first_name);
 
-CREATE TABLE student_parent_links (
+CREATE TABLE IF NOT EXISTS student_parent_links (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   student_id INTEGER NOT NULL REFERENCES students(id),
   parent_id INTEGER NOT NULL REFERENCES parents(id),
@@ -198,7 +198,7 @@ CREATE INDEX ix_links_parent ON student_parent_links(parent_id);
 CREATE INDEX ix_links_student ON student_parent_links(student_id);
 
 -- ---------------------------------------------------------------- attendance
-CREATE TABLE attendance_records (
+CREATE TABLE IF NOT EXISTS attendance_records (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   student_id INTEGER NOT NULL REFERENCES students(id),
   class_id INTEGER NOT NULL REFERENCES classes(id),
@@ -220,7 +220,7 @@ CREATE INDEX ix_attendance_class_date ON attendance_records(class_id, date);
 CREATE INDEX ix_attendance_student ON attendance_records(student_id, date);
 
 -- ---------------------------------------------------------------- homework
-CREATE TABLE assignments (
+CREATE TABLE IF NOT EXISTS assignments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   class_id INTEGER NOT NULL REFERENCES classes(id),
   subject_id INTEGER NOT NULL REFERENCES subjects(id),
@@ -238,7 +238,7 @@ CREATE TABLE assignments (
 );
 CREATE INDEX ix_assignments_class ON assignments(class_id, due_date);
 
-CREATE TABLE assignment_attachments (
+CREATE TABLE IF NOT EXISTS assignment_attachments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   assignment_id INTEGER NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
@@ -248,7 +248,7 @@ CREATE TABLE assignment_attachments (
   is_demo INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE assignment_submissions (
+CREATE TABLE IF NOT EXISTS assignment_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   assignment_id INTEGER NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
   student_id INTEGER NOT NULL REFERENCES students(id),
@@ -259,7 +259,7 @@ CREATE TABLE assignment_submissions (
 );
 
 -- ---------------------------------------------------------------- grades
-CREATE TABLE grade_categories (
+CREATE TABLE IF NOT EXISTS grade_categories (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL UNIQUE, -- exam | quiz | homework | participation | project
   name_en TEXT NOT NULL,
@@ -268,7 +268,7 @@ CREATE TABLE grade_categories (
   default_coefficient REAL NOT NULL DEFAULT 1
 );
 
-CREATE TABLE grades (
+CREATE TABLE IF NOT EXISTS grades (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   student_id INTEGER NOT NULL REFERENCES students(id),
   subject_id INTEGER NOT NULL REFERENCES subjects(id),
@@ -291,7 +291,7 @@ CREATE INDEX ix_grades_student ON grades(student_id, term_id, subject_id);
 CREATE INDEX ix_grades_class_subject ON grades(class_id, subject_id, term_id);
 
 -- ---------------------------------------------------------------- finance
-CREATE TABLE fee_structures (
+CREATE TABLE IF NOT EXISTS fee_structures (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('registration','tuition','transport','canteen','supplies','other')),
@@ -305,7 +305,7 @@ CREATE TABLE fee_structures (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE invoices (
+CREATE TABLE IF NOT EXISTS invoices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   invoice_no TEXT NOT NULL UNIQUE,
   student_id INTEGER NOT NULL REFERENCES students(id),
@@ -324,7 +324,7 @@ CREATE TABLE invoices (
 CREATE INDEX ix_invoices_student ON invoices(student_id, status);
 CREATE INDEX ix_invoices_period ON invoices(period);
 
-CREATE TABLE invoice_items (
+CREATE TABLE IF NOT EXISTS invoice_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
   label TEXT NOT NULL,
@@ -332,7 +332,7 @@ CREATE TABLE invoice_items (
   amount REAL NOT NULL CHECK (amount >= 0)
 );
 
-CREATE TABLE payments (
+CREATE TABLE IF NOT EXISTS payments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   receipt_no TEXT NOT NULL UNIQUE,
   student_id INTEGER NOT NULL REFERENCES students(id),
@@ -350,7 +350,7 @@ CREATE TABLE payments (
 CREATE INDEX ix_payments_student ON payments(student_id);
 CREATE INDEX ix_payments_date ON payments(payment_date);
 
-CREATE TABLE payment_allocations (
+CREATE TABLE IF NOT EXISTS payment_allocations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   payment_id INTEGER NOT NULL REFERENCES payments(id),
   invoice_id INTEGER NOT NULL REFERENCES invoices(id),
@@ -359,7 +359,7 @@ CREATE TABLE payment_allocations (
 CREATE INDEX ix_alloc_payment ON payment_allocations(payment_id);
 CREATE INDEX ix_alloc_invoice ON payment_allocations(invoice_id);
 
-CREATE TABLE expenses (
+CREATE TABLE IF NOT EXISTS expenses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   category TEXT NOT NULL CHECK (category IN ('salary','rent','electricity','water','supplies','maintenance','transport','other')),
   description TEXT NOT NULL,
@@ -377,7 +377,7 @@ CREATE INDEX ix_expenses_date ON expenses(expense_date);
 CREATE INDEX ix_expenses_category ON expenses(category, expense_date);
 
 -- ---------------------------------------------------------------- communication
-CREATE TABLE announcements (
+CREATE TABLE IF NOT EXISTS announcements (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
   body TEXT NOT NULL,
@@ -394,7 +394,7 @@ CREATE TABLE announcements (
 );
 CREATE INDEX ix_announcements_publish ON announcements(publish_date);
 
-CREATE TABLE notifications (
+CREATE TABLE IF NOT EXISTS notifications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
@@ -406,7 +406,7 @@ CREATE TABLE notifications (
 );
 CREATE INDEX ix_notifications_user ON notifications(user_id, read);
 
-CREATE TABLE observations (
+CREATE TABLE IF NOT EXISTS observations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   student_id INTEGER NOT NULL REFERENCES students(id),
   teacher_id INTEGER NOT NULL REFERENCES teachers(id),
@@ -422,7 +422,7 @@ CREATE TABLE observations (
 CREATE INDEX ix_observations_student ON observations(student_id, date);
 
 -- ---------------------------------------------------------------- documents / audit / sync
-CREATE TABLE documents (
+CREATE TABLE IF NOT EXISTS documents (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   owner_type TEXT NOT NULL, -- student | assignment | expense | school
   owner_id INTEGER,
@@ -435,7 +435,7 @@ CREATE TABLE documents (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE audit_logs (
+CREATE TABLE IF NOT EXISTS audit_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER REFERENCES users(id),
   action TEXT NOT NULL,
@@ -447,7 +447,7 @@ CREATE TABLE audit_logs (
 );
 CREATE INDEX ix_audit_user ON audit_logs(user_id, created_at);
 
-CREATE TABLE sync_log (
+CREATE TABLE IF NOT EXISTS sync_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER,
   device_id TEXT,
