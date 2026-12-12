@@ -21,3 +21,4 @@ next-env.d.ts
 # Misc
 .DS_Store
 *.log
+data/hostinger-*.txt
